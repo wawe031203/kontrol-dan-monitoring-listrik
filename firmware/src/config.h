@@ -1,23 +1,20 @@
-#pragma once
+#ifndef CONFIG_H
+#define CONFIG_H
 
-// ============================================================
-//  KONFIGURASI UTAMA — PSTI ENERGY MONITOR
-// ============================================================
+#include <Arduino.h>
 
-// --- WiFi ---
-#define WIFI_SSID     "IQBAL"
-#define WIFI_PASSWORD "12345678"
+// WiFi Configuration
+#define WIFI_SSID       "Faiz"
+#define WIFI_PASSWORD   "12345678"
 
-// --- IP Static ESP32 (Agar Server Selalu Tahu IP ESP32) ---
-#define USE_STATIC_IP true
-#define ESP_IP        10, 10, 40, 200
-#define ESP_GATEWAY   10, 10, 40, 1
-#define ESP_SUBNET    255, 255, 255, 0
+// Server Configuration
+#define SERVER_URL      "http://192.168.100.25:3000"
+#define API_KEY         "psti-monitoring-key-2024"
 
-// --- Server Node.js (VPS Cloud Domain) ---
-#define SERVER_HOST   "skml.buildsys.site"
-#define SERVER_PORT   80
-#define SERVER_BASE   "http://" SERVER_HOST 
+// Device ID (Unique for each ESP32)
+#define DEVICE_ID       "ESP32_UNIT_001"
+
+// Helper for String conversion
 #define STRINGIFY(x) #x
 #define TOSTRING(x) STRINGIFY(x)
 
@@ -33,19 +30,12 @@
 #define PZEM2_RX_PIN   19
 #define PZEM2_TX_PIN   18
 
-
-// --- PZEM 3 ---
-#define PZEM3_RX_PIN   16
-#define PZEM3_TX_PIN   17
-
 // --- Multi Sensor Config ---
-#define NUM_SENSORS  3
+#define NUM_SENSORS  2
 #define SENSOR1_RX   PZEM1_RX_PIN
 #define SENSOR1_TX   PZEM1_TX_PIN
 #define SENSOR2_RX   PZEM2_RX_PIN
 #define SENSOR2_TX   PZEM2_TX_PIN
-#define SENSOR3_RX   PZEM3_RX_PIN
-#define SENSOR3_TX   PZEM3_TX_PIN
 
 // --- Pin Relay (Active LOW) ---
 #define RELAY1_PIN    14
@@ -59,3 +49,4 @@
 #define RELAY_POLL_MS        1000   // Dipercepat ke 1 detik untuk VPS
 #define WIFI_RECONNECT_MS   10000   // Cek WiFi tiap 10 detik
 
+#endif

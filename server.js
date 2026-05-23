@@ -301,6 +301,23 @@ app.get('/api/relays', async (req, res) => {
   }
 });
 
+// Endpoint khusus untuk Polling ESP32
+app.get('/api/relays/status', async (req, res) => {
+  try {
+    const ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress;
+    console.log(`📡 ESP32 Polling Relay Status from ${ip}`);
+    const [rows] = await pool.execute('SELECT id, state as status FROM relays ORDER BY id');
+    // Map state (0/1) ke boolean status (false/true) untuk ESP32
+    const formatted = rows.map(r => ({
+      id: r.id,
+      status: r.status === 1
+    }));
+    res.json(formatted);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.get('/api/relays/:id', async (req, res) => {
   try {
     const [rows] = await pool.execute('SELECT * FROM relays WHERE id = ?', [req.params.id]);

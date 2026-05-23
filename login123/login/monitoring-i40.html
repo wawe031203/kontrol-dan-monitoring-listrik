@@ -208,6 +208,12 @@
             </div>
         </div>
 
+        <div style="display:flex; gap:10px; margin-bottom:15px; justify-content:flex-end;">
+            <span style="font-size:12px; color:var(--text-dim); margin-right:auto; align-self:center;">Tampilan Grafik:</span>
+            <button class="tab-btn active" id="btn-chart-p" onclick="setChartMetric('power')" style="border-color:#f5a623; color:#f5a623;">Daya (W)</button>
+            <button class="tab-btn" id="btn-chart-v" onclick="setChartMetric('voltage')">Tegangan (V)</button>
+            <button class="tab-btn" id="btn-chart-i" onclick="setChartMetric('current')">Arus (A)</button>
+        </div>
         <div class="chart-box">
             <canvas id="liveChart"></canvas>
         </div>
@@ -243,6 +249,13 @@
 
         let chart;
         let currentSensor = 1;
+        let currentMetric = 'power';
+        
+        const metricConfigs = {
+            power: { label: 'Power (W)', color: '#f5a623', bgColor: 'rgba(245, 166, 35, 0.1)' },
+            voltage: { label: 'Voltage (V)', color: '#4da6ff', bgColor: 'rgba(77, 166, 255, 0.1)' },
+            current: { label: 'Current (A)', color: '#2ecc71', bgColor: 'rgba(46, 204, 113, 0.1)' }
+        };
 
         function initChart() {
             const ctx = document.getElementById('liveChart').getContext('2d');
@@ -251,10 +264,11 @@
                 data: {
                     labels: [],
                     datasets: [{
-                        label: 'Power (W)',
-                        borderColor: '#f5a623',
+                        label: metricConfigs.power.label,
+                        borderColor: metricConfigs.power.color,
+                        backgroundColor: metricConfigs.power.bgColor,
                         borderWidth: 2,
-                        fill: false,
+                        fill: true,
                         data: []
                     }]
                 },
@@ -263,11 +277,45 @@
                     maintainAspectRatio: false,
                     scales: {
                         x: { display: false },
-                        y: { grid: { color: '#222730' }, ticks: { color: '#5a6476' } }
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            grid: { color: '#222730' },
+                            ticks: { color: '#5a6476' }
+                        }
                     },
                     plugins: { legend: { labels: { color: '#d0d8e4' } } }
                 }
             });
+        }
+        
+        function setChartMetric(metric) {
+            currentMetric = metric;
+            
+            // Update buttons
+            ['power', 'voltage', 'current'].forEach(m => {
+                const btn = document.getElementById(`btn-chart-${m[0]}`);
+                if (m === metric) {
+                    btn.classList.add('active');
+                    btn.style.borderColor = metricConfigs[m].color;
+                    btn.style.color = metricConfigs[m].color;
+                    btn.style.background = metricConfigs[m].bgColor;
+                } else {
+                    btn.classList.remove('active');
+                    btn.style.borderColor = 'var(--border)';
+                    btn.style.color = 'var(--text-dim)';
+                    btn.style.background = 'none';
+                }
+            });
+            
+            // Update chart config and clear data
+            chart.data.datasets[0].label = metricConfigs[metric].label;
+            chart.data.datasets[0].borderColor = metricConfigs[metric].color;
+            chart.data.datasets[0].backgroundColor = metricConfigs[metric].bgColor;
+            chart.data.labels = [];
+            chart.data.datasets[0].data = [];
+            chart.update();
         }
 
         function setSensor(sid) {
@@ -323,7 +371,13 @@
                     const now = new Date().toLocaleTimeString();
                     if (chart) {
                         chart.data.labels.push(now);
-                        chart.data.datasets[0].data.push(pVal);
+                        
+                        let valToPush = pVal;
+                        if (currentMetric === 'voltage') valToPush = vVal;
+                        else if (currentMetric === 'current') valToPush = iVal;
+                        
+                        chart.data.datasets[0].data.push(valToPush);
+                        
                         if (chart.data.labels.length > 30) {
                             chart.data.labels.shift();
                             chart.data.datasets[0].data.shift();

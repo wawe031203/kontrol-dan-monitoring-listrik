@@ -6,6 +6,7 @@
   <title>PSTI — Laporan Energi & Biaya</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         :root {
             --bg:        #0b0e11;
@@ -23,6 +24,7 @@
             --hover-bg:  rgba(255,255,255,0.02);
             --mono: 'IBM Plex Mono', monospace;
             --sans: 'IBM Plex Sans', sans-serif;
+            --input-bg:  #0d1014;
         }
         [data-theme="light"] {
             --bg: #f8fafc;
@@ -43,6 +45,38 @@
             --blue: #2563eb;
             --grid-line: rgba(37,99,235,.03);
             --hover-bg: rgba(0,0,0,0.03);
+            --input-bg:  #f1f5f9;
+        }
+
+        /* ── TARIFF SELECTION STYLES ── */
+        .tariff-select-wrapper select,
+        .tariff-select-wrapper input {
+            background: var(--input-bg);
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-family: var(--mono);
+            font-size: 12px;
+            padding: 8px 10px;
+            border-radius: 4px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .tariff-select-wrapper select:focus,
+        .tariff-select-wrapper input:focus {
+            border-color: var(--blue);
+            box-shadow: 0 0 0 2px rgba(77, 166, 255, 0.15);
+        }
+
+        .tariff-select-wrapper select {
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .tariff-select-wrapper option,
+        .tariff-select-wrapper optgroup {
+            background: var(--surface);
+            color: var(--text);
         }
     
 
@@ -227,6 +261,42 @@
                     </div>
                 </div>
 
+                <!-- TARIFF SELECTION -->
+                <div class="control-group tariff-select-wrapper" style="min-width: 280px; max-width: 320px;">
+                    <div class="control-label">Tarif Listrik PLN</div>
+                    <div style="display: flex; flex-direction: column; gap: 6px;">
+                        <select id="tariffSelect" onchange="onTariffChange()">
+                            <optgroup label="Rumah Tangga Non-Subsidi">
+                                <option value="1352">900 VA (R-1/TR RTM) - Rp1.352/kWh</option>
+                                <option value="1444.7">1.300 VA (R-1/TR) - Rp1.444,70/kWh</option>
+                                <option value="1444.7">2.200 VA (R-1/TR) - Rp1.444,70/kWh</option>
+                                <option value="1699.53">3.500 VA s.d. 5.500 VA (R-2/TR) - Rp1.699,53/kWh</option>
+                                <option value="1699.53">6.600 VA ke atas (R-3/TR) - Rp1.699,53/kWh</option>
+                            </optgroup>
+                            <optgroup label="Rumah Tangga Bersubsidi">
+                                <option value="415">450 VA (R-1/TR) - Rp415/kWh</option>
+                                <option value="605">900 VA (R-1/TR) - Rp605/kWh</option>
+                            </optgroup>
+                            <optgroup label="Bisnis & Fasilitas Publik">
+                                <option value="1444.7">Bisnis Kecil (B-2/TR 6.6kVA–200kVA) - Rp1.444,70/kWh</option>
+                                <option value="1699.53">Kantor Pemerintah (P-1/TR) - Rp1.699,53/kWh</option>
+                                <option value="1699.53">Penerangan Jalan Umum (P-3/TR) - Rp1.699,53/kWh</option>
+                            </optgroup>
+                            <optgroup label="Lainnya">
+                                <option value="custom">Kustom / Tarif Lain...</option>
+                            </optgroup>
+                        </select>
+                        <div id="customTariffGroup" style="display: none; align-items: center; gap: 8px;">
+                            <div style="position: relative; flex: 1; display: flex; align-items: center;">
+                                <span style="position: absolute; left: 10px; font-family: var(--mono); font-size: 11px; color: var(--muted);">Rp</span>
+                                <input type="number" id="customTariffInput" placeholder="Tarif" step="0.01" style="padding-left: 28px; width: 100%;" />
+                                <span style="position: absolute; right: 10px; font-family: var(--mono); font-size: 11px; color: var(--muted);">/kWh</span>
+                            </div>
+                            <button class="btn-tab" onclick="applyCustomTariff()" style="padding: 8px 12px; margin: 0; background: var(--blue); color: #fff; border-color: var(--blue); box-shadow: none;">Set</button>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- ACTIONS -->
                 <div class="control-group" style="margin-left: auto;">
                     <div class="control-label">Atur Data</div>
@@ -241,6 +311,17 @@
             
             <div class="week-container" id="weekGrid">
                 <!-- Days injected by JS -->
+            </div>
+
+            <!-- GRAFIK PEMAKAIAN HARIAN -->
+            <div class="chart-container-wrap" style="background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 20px; margin-bottom: 25px;">
+                <div style="font-family: var(--mono); font-size: 11px; text-transform: uppercase; color: var(--muted); margin-bottom: 15px; letter-spacing: 1px; display: flex; align-items: center; gap: 8px;">
+                    <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 6px var(--blue);"></span>
+                    Visualisasi Pemakaian Harian (kWh)
+                </div>
+                <div style="position: relative; height: 280px; width: 100%;">
+                    <canvas id="weeklyChart"></canvas>
+                </div>
             </div>
 
             <div class="stats-summary">
@@ -279,6 +360,7 @@
         const API_BASE = '/api';
         let energySnapshot = [0,0,0,0,0,0,0], tariff = 1444.7, logsCount = 0;
         let currentSensor = 1;
+        let weeklyChart;
 
         async function apiRequest(url) {
             const token = sessionStorage.getItem('auth_token');
@@ -309,10 +391,92 @@
             document.getElementById(`v-btn-${type}`).classList.add('active');
         }
 
+        function syncTariffUI(tariffValue) {
+            const select = document.getElementById('tariffSelect');
+            const customGroup = document.getElementById('customTariffGroup');
+            const customInput = document.getElementById('customTariffInput');
+            if (!select) return;
+            
+            let found = false;
+            const valFloat = parseFloat(tariffValue);
+            
+            for (let i = 0; i < select.options.length; i++) {
+                const opt = select.options[i];
+                if (opt.value === 'custom') continue;
+                const optFloat = parseFloat(opt.value);
+                if (Math.abs(optFloat - valFloat) < 0.01) {
+                    select.selectedIndex = i;
+                    found = true;
+                    break;
+                }
+            }
+            
+            if (found) {
+                customGroup.style.display = 'none';
+            } else {
+                select.value = 'custom';
+                customGroup.style.display = 'flex';
+                customInput.value = tariffValue;
+            }
+        }
+
+        async function onTariffChange() {
+            const select = document.getElementById('tariffSelect');
+            const customGroup = document.getElementById('customTariffGroup');
+            const customInput = document.getElementById('customTariffInput');
+            if (!select) return;
+            
+            const val = select.value;
+            if (val === 'custom') {
+                customGroup.style.display = 'flex';
+                customInput.focus();
+            } else {
+                customGroup.style.display = 'none';
+                const newTariff = parseFloat(val);
+                await saveTariffSetting(newTariff);
+            }
+        }
+
+        async function applyCustomTariff() {
+            const customInput = document.getElementById('customTariffInput');
+            if (!customInput) return;
+            const val = parseFloat(customInput.value);
+            if (isNaN(val) || val <= 0) {
+                alert('Silakan masukkan nilai tarif yang valid (lebih besar dari 0).');
+                return;
+            }
+            await saveTariffSetting(val);
+        }
+
+        async function saveTariffSetting(newTariff) {
+            try {
+                const token = sessionStorage.getItem('auth_token');
+                const res = await fetch(`${API_BASE}/settings/electricity_tariff`, {
+                    method: 'PUT',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ value: newTariff.toString() })
+                });
+                const resData = await res.json();
+                if (resData.success) {
+                    tariff = newTariff;
+                    await loadData();
+                } else {
+                    alert('Gagal menyimpan tarif.');
+                }
+            } catch(e) {
+                console.error('Failed to save tariff:', e);
+                alert('Gagal menyimpan tarif.');
+            }
+        }
+
         async function loadData() {
             try {
                 const tariffRes = await apiRequest('/settings/electricity_tariff');
                 if (tariffRes && tariffRes.value) tariff = parseFloat(tariffRes.value);
+                syncTariffUI(tariff);
 
                 let data = [];
                 if (currentSensor === 'all') {
@@ -380,6 +544,8 @@
                         <td class="cost-col">Rp ${( (parseFloat(r.energy)||0) * tariff).toFixed(0)}</td>
                     </tr>
                 `).join('');
+
+                renderWeeklyChart(energySnapshot);
             } catch(e) { console.error('Report failed:', e); }
         }
 
@@ -422,6 +588,65 @@
         const sParam = parseInt(urlParams.get('s'));
         setSensor(sParam >= 1 && sParam <= 3 ? sParam : 1);
     
+    function renderWeeklyChart(dataArray) {
+        const ctx = document.getElementById('weeklyChart').getContext('2d');
+        const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+        const gridColor = isLight ? '#e2e8f0' : '#222730';
+        const tickColor = isLight ? '#64748b' : '#5a6476';
+
+        const days = ['MINGGU', 'SENIN', 'SELASA', 'RABU', 'KAMIS', 'JUMAT', 'SABTU'];
+
+        if (weeklyChart) {
+            weeklyChart.data.datasets[0].data = dataArray;
+            weeklyChart.options.scales.y.grid.color = gridColor;
+            weeklyChart.options.scales.y.ticks.color = tickColor;
+            weeklyChart.options.scales.x.ticks.color = tickColor;
+            weeklyChart.update();
+        } else {
+            weeklyChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: days,
+                    datasets: [{
+                        label: 'Pemakaian Listrik (kWh)',
+                        data: dataArray,
+                        backgroundColor: 'rgba(77, 166, 255, 0.2)',
+                        borderColor: '#4da6ff',
+                        borderWidth: 1.5,
+                        borderRadius: 4,
+                        hoverBackgroundColor: 'rgba(0, 201, 122, 0.35)',
+                        hoverBorderColor: '#00c97a'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.raw.toFixed(2) + ' kWh';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            grid: { color: gridColor },
+                            ticks: { color: tickColor, font: { family: 'IBM Plex Mono', size: 10 } },
+                            title: { display: true, text: 'kWh', color: tickColor, font: { family: 'IBM Plex Mono', size: 10 } }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: tickColor, font: { family: 'IBM Plex Mono', size: 10 } }
+                        }
+                    }
+                }
+            });
+        }
+    }
+
     function toggleTheme() {
         const currentTheme = document.documentElement.getAttribute('data-theme');
         const newTheme = currentTheme === 'light' ? 'dark' : 'light';
@@ -429,10 +654,13 @@
         localStorage.setItem('theme', newTheme);
         document.getElementById('theme-toggle').innerHTML = newTheme === 'light' ? '🌙 Mode Gelap' : '🌞 Mode Terang';
         
-        if (typeof chart !== 'undefined' && chart) {
-            chart.options.scales.y.grid.color = newTheme === 'light' ? '#e2e8f0' : '#222730';
-            chart.options.scales.y.ticks.color = newTheme === 'light' ? '#64748b' : '#5a6476';
-            chart.update();
+        if (typeof weeklyChart !== 'undefined' && weeklyChart) {
+            const gridColor = newTheme === 'light' ? '#e2e8f0' : '#222730';
+            const tickColor = newTheme === 'light' ? '#64748b' : '#5a6476';
+            weeklyChart.options.scales.y.grid.color = gridColor;
+            weeklyChart.options.scales.y.ticks.color = tickColor;
+            weeklyChart.options.scales.x.ticks.color = tickColor;
+            weeklyChart.update();
         }
     }
     window.addEventListener('DOMContentLoaded', () => {
