@@ -1,0 +1,163 @@
+%%{init: {'theme': 'default'}}%%
+graph TD
+    %% ==========================================
+    %% 1. ALUR AKSES MASUK (LOGIN)
+    %% ==========================================
+    subgraph Login_Flow ["1. Alur Login & Autentikasi"]
+        Login[Halaman Login] --> InputPass[Mengisi Password]
+        InputPass --> BackendJWT[Backend Verifikasi JWT]
+        BackendJWT --> ValidCheck{Password dan<br>Token Valid?}
+        
+        ValidCheck -- Tidak ---> ErrorMsg[Tampilkan Pesan Error]
+        ErrorMsg ---> InputPass
+        ValidCheck -- Iya ---> Dashboard[Halaman Dashboard]
+    end
+
+    %% ==========================================
+    %% 2. ALUR POLLING DATA SENSOR (REALTIME)
+    %% ==========================================
+    subgraph Sensor_Flow ["2. Alur Dashboard Polling Sensor"]
+        Dashboard --> ReqSensor[Request Data Sensor HTTP GET]
+        ReqSensor --> BackendServer1[Backend Server]
+        BackendServer1 --> QueryLatest[Query Latest Data]
+        QueryLatest --> DB_Sensor[(Database Server Sensor)]
+        DB_Sensor --> BackendServer1
+        BackendServer1 --> FormatJSON[Format Response JSON]
+        FormatJSON --> ShowData[Menampilkan Data Sensor<br>Watt, Ampere, Volt, kWh]
+        ShowData -->|Looping Polling 3 Detik| ReqSensor
+    end
+
+    %% ==========================================
+    %% 3. ALUR KONTROL SAKLAR MANUAL (RELAY)
+    %% ==========================================
+    subgraph Relay_Flow ["3. Alur Kontrol Saklar (Relay)"]
+        Dashboard --> RelayControl[Klik Tombol Saklar ON/OFF]
+        RelayControl --> BackendServer2[Server Backend]
+        BackendServer2 --> StatusOnOff[Ubah Status ON atau OFF]
+        StatusOnOff --> DB_Relay[(Database Status Relay)]
+        DB_Relay --> ResSuccess[Response Sukses JSON]
+        ResSuccess --> ChangeBtn[Tombol di Dashboard<br>Berubah Warna / Status]
+    end
+
+    %% ==========================================
+    %% 4. ALUR TIMER PENJADWALAN OTOMATIS (SCHEDULE)
+    %% ==========================================
+    subgraph Schedule_Flow ["4. Alur Penjadwalan Otomatis (Timer)"]
+        Dashboard --> InputTimer[Input Jam Nyala & Mati]
+        InputTimer --> SimpanTimer[Klik Simpan Jadwal]
+        SimpanTimer --> POST_Timer[Kirim POST /api/schedules]
+        POST_Timer --> DB_Schedules[(Database Tabel Schedules)]
+        
+        %% Background Process Server
+        DB_Schedules --> ServerCron[Server Background Check<br>Setiap 60 Detik]
+        ServerCron --> TimeMatch{Jam Sekarang ==<br>Jam Nyala / Mati?}
+        TimeMatch -- Ya ---> UpdateRelayDB[Update Status di Database Relay]
+        UpdateRelayDB ---> DB_Relay
+        TimeMatch -- Tidak ---> ServerCron
+    end
+
+    %% ==========================================
+    %% 5. ALUR ASISTEN KECERDASAN BUATAN (GEMINI AI CHAT)
+    %% ==========================================
+    subgraph AI_Flow ["5. Alur Asisten Pintar AI Gemini"]
+        Dashboard --> KirimChat[Kirim Chat: 'Berapa pemakaian Kulkas?']
+        KirimChat --> FetchContext[Ambil Konteks Sistem:<br>Sensor Terbaru, Relay, Jadwal, & Tarif]
+        FetchContext --> SendGemini[Kirim Prompt + Konteks ke Gemini API]
+        
+        %% Model Analysis & Tools
+        SendGemini --> GeminiModel{Analisis Perintah AI}
+        
+        %% Tool database call
+        GeminiModel -->|Tanya Histori Listrik| SQLCall[Panggil queryDatabase SELECT]
+        SQLCall --> DB_Sensor
+        DB_Sensor --> ReturnSQL[Kembalikan Data SQL ke Gemini]
+        ReturnSQL --> SendGemini
+        
+        %% Action parser
+        GeminiModel -->|Minta Ubah Relay / Jadwal| JSONAction[Output Command JSON]
+        JSONAction --> ParseAction[Parser Backend Eksekusi Perubahan]
+        ParseAction --> DB_Relay
+        ParseAction --> DB_Schedules
+        
+        %% Conversational response
+        GeminiModel -->|Pertanyaan Biasa / Hasil SQL| TextResponse[Response Obrolan Teks Manusia]
+        TextResponse --> TampilChat[Tampilkan Balasan di Bubble Chat Web]
+    end
+
+    %% ==========================================
+    %% 6. ALUR SIKLUS UTAMA ESP32 (HARDWARE)
+    %% ==========================================
+    subgraph Hardware_Flow ["6. Siklus Utama ESP32 (Perangkat Keras)"]
+        ESP_Start([ESP32 Bootup]) --> InitHardware[Inisialisasi Pin & Driver]
+        InitHardware --> WifiCheck{WiFi Terhubung?}
+        WifiCheck -- Tidak ---> HubungkanWifi[Mencoba Menghubungkan WiFi] --> WifiCheck
+        
+        %% Loop Utama
+        WifiCheck -- Ya ---> ESP_Loop[Loop Utama Program]
+        
+        %% Sync Relay (2s)
+        ESP_Loop -->|Tiap 2 Detik| PollRelay[Kirim HTTP GET /api/relays]
+        PollRelay --> DB_Relay
+        DB_Relay --> DriveGPIO[Driver Transistor Relay: LOW = ON, HIGH = OFF]
+        DriveGPIO --> PhysicalRelay[Kontak Saklar Relay Hubung / Putus]
+        
+        %% Post Sensor (5s)
+        ESP_Loop -->|Tiap 5 Detik| ReadPZEM[Arahkan RX/TX Serial2 Bergantian]
+        ReadPZEM --> ReadSensors[Membaca Sensor PZEM 1, 2, 3]
+        ReadSensors --> FilterNaN[Filter NaN Nilai Gagal Menjadi 0.0]
+        FilterNaN --> PostJSON[HTTP POST /api/sensors]
+    end
+
+    %% ==========================================
+    %% 7. ALUR HALAMAN STATISTIK & PENGATURAN HISTORI
+    %% ==========================================
+    subgraph Storage_Settings_Flow ["7. Alur Halaman Statistik & Pengaturan Histori"]
+        Dashboard -->|Klik Tombol STATS| StatsPage[Halaman Statistik]
+        
+        %% Halaman Statistik data fetching
+        StatsPage -->|Request Live Data| GET_Latest[GET /api/sensors/latest]
+        GET_Latest -->|Baca latestSensorData| ReadMemory[Memori Server]
+        ReadMemory -->|Kembalikan Live Data| StatsPage
+        
+        StatsPage -->|Request Histori Min/Max/Avg| GET_History[GET /api/sensors/:id]
+        GET_History -->|Query DB| DB_Sensor
+        DB_Sensor -->|Kembalikan Histori| StatsPage
+        
+        %% Halaman Statistik setting update
+        StatsPage -->|Ubah Interval / Perekaman| SetInterval[Ubah Interval & Aktifkan Simpan]
+        SetInterval --> PUT_Settings[PUT /api/settings/:key]
+        PUT_Settings --> DB_Settings[(Database Tabel Settings)]
+        
+        %% Proses filter di backend saat ESP32 mengirim data
+        PostJSON -->|Penerimaan POST Data| BackendSaveSensor[Backend: saveSensorData]
+        BackendSaveSensor -->|1. Selalu Perbarui Live Memory| ReadMemory
+        BackendSaveSensor -->|2. Ambil Aturan Simpan| QuerySettings[Query Aturan Simpan]
+        QuerySettings --> DB_Settings
+        DB_Settings -->|Kembalikan Aturan| CheckSave{Apakah aktif &<br>memenuhi interval?}
+        CheckSave -- Tidak ---> EndSave([Hanya Simpan di Memori])
+        CheckSave -- Ya ---> WriteDB[Simpan ke Database Tabel sensors]
+        WriteDB ---> DB_Sensor
+    end
+
+    %% ==========================================
+    %% 8. ALUR LAPORAN, ESTIMASI BIAYA & EKSPOR CSV
+    %% ==========================================
+    subgraph Report_Flow ["8. Alur Laporan & Ekspor CSV"]
+        Dashboard -->|Klik Tombol LAPORAN| LaporanPage[Halaman Laporan]
+        LaporanPage --> GetTariff[Ambil Tarif PLN /api/settings/electricity_tariff]
+        GetTariff --> DB_Settings
+        LaporanPage --> ReqHistori[Request Histori Sensor HTTP GET]
+        ReqHistori --> DB_Sensor
+        DB_Sensor --> CalcEnergy[Hitung Selisih kWh Konsekutif]
+        CalcEnergy --> CalcCost[Estimasi Tagihan: kWh * Tarif]
+        CalcCost --> ShowTableChart[Tampilkan Grafik Batang & Tabel Estimasi]
+        
+        LaporanPage --> ExportCSV[Klik Tombol Ekspor CSV]
+        ExportCSV --> GET_Export[GET /api/export/sensors/:id]
+        GET_Export --> QueryAllRange[Ambil Data Histori Range Tanggal]
+        QueryAllRange --> DB_Sensor
+        DB_Sensor --> BuildCSV[Generate Format CSV]
+        BuildCSV --> DownloadFile[Download Laporan_Listrik.csv di Browser]
+    end
+
+    %% The custom styles have been removed to allow the default Markdown viewer theme to handle contrast and readability.

@@ -9,10 +9,10 @@
   <style>
     :root {
       --bg:        #0b0e11;
-      --surface:   #111417;
-      --panel:     #161a1f;
-      --border:    #222730;
-      --border2:   #2e3540;
+      --surface:   rgba(22, 26, 34, 0.6);
+      --panel:     rgba(17, 20, 26, 0.7);
+      --border:    rgba(255, 255, 255, 0.08);
+      --border2:   rgba(255, 255, 255, 0.04);
       --text:      #d0d8e4;
       --muted:     #5a6476;
       --green:     #00c97a;
@@ -23,6 +23,7 @@
       --blue:      #4da6ff;
       --mono: 'IBM Plex Mono', monospace;
       --sans: 'IBM Plex Sans', sans-serif;
+      --glass-blur: blur(12px);
     }
 
     *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
@@ -57,6 +58,8 @@
       justify-content: space-between;
       padding: 10px 24px;
       background: var(--surface);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
       border-bottom: 1px solid var(--border);
       font-family: var(--mono);
       font-size: 11px;
@@ -131,6 +134,8 @@
     /* ── FORM PANEL ── */
     .form-panel {
       background: var(--panel);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
       border: 1px solid var(--border);
       border-top: none;
       border-radius: 0 0 4px 4px;
@@ -513,7 +518,7 @@
     </div>
     <div class="topbar-right">
       <div class="tb-item"><span>PABRIK</span><span>LINE-A</span></div>
-      <div class="tb-item"><span>NODE</span><span>ESP32 DevKit</span></div>
+      <div class="tb-item"><span>NODE</span><span>Kontroler</span></div>
       <div class="tb-item"><span>RELAY</span><span>4 Channel</span></div>
       <div class="tb-item"><span>SENSOR</span><span>PZEM-004T</span></div>
       <div class="tb-item" id="tb-clock"><span>WAKTU</span><span id="clock-val">--:--:--</span></div>
@@ -626,11 +631,11 @@
     /* ──────────────────────────────────────────────
        CREDENTIALS
        Ubah di sini atau ganti dengan panggilan API
-       ke endpoint /api/auth di ESP32.
+       ke endpoint /api/auth backend.
     ────────────────────────────────────────────── */
     /* API Backend */
-    const API_BASE = '/api';
-    const DASHBOARD_URL = '/login/relay-control-i40.html';
+    const API_BASE = 'http://localhost:3005/api';
+    const DASHBOARD_URL = 'relay-control-i40.html';
 
     /* ── Clock ── */
     function updateClock() {
@@ -665,7 +670,7 @@
       showLoading('Mengautentikasi via API…');
 
       try {
-        const response = await fetch('/api/auth/login', {
+        const response = await fetch(`${API_BASE}/auth/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ username: uid, password: pass })

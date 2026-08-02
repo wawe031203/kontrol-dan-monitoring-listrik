@@ -9,31 +9,34 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         :root {
-            --bg:        #0b0e11;
-            --surface:   #111417;
-            --panel:     #161a1f;
-            --border:    #222730;
-            --border2:   #2e3540;
-            --text:      #d0d8e4;
-            --muted:     #5a6476;
-            --green:     #00c97a;
-            --amber:     #f5a623;
-            --red:       #f04d4d;
-            --blue:      #4da6ff;
-            --grid-line: rgba(77,166,255,.01);
-            --hover-bg:  rgba(255,255,255,0.02);
+            --bg: #0b0e14;
+            --surface: rgba(22, 26, 34, 0.6);
+            --panel: rgba(17, 20, 26, 0.7);
+            --border: rgba(255, 255, 255, 0.08);
+            --border-hover: rgba(255, 255, 255, 0.15);
+            --border2: rgba(255, 255, 255, 0.04);
+            --text-main: #f1f5f9;
+            --text: #f1f5f9;
+            --text-dim: #94a3b8;
+            --muted: #94a3b8;
+            --green: #10b981;
+            --amber: #f59e0b;
+            --red: #ef4444;
+            --blue: #3b82f6;
+            --grid-line: rgba(59,130,246,.05);
+            --hover-bg: rgba(255,255,255,0.03);
             --mono: 'IBM Plex Mono', monospace;
             --sans: 'IBM Plex Sans', sans-serif;
-            --input-bg:  #0d1014;
+            --input-bg: rgba(0,0,0,0.2);
+            --glass-blur: blur(12px);
         }
         [data-theme="light"] {
             --bg: #f8fafc;
-            --surface: #ffffff;
-            --sidebar: #ffffff;
-            --card: #ffffff;
-            --panel: #ffffff;
-            --border: #e2e8f0;
-            --border2: #cbd5e1;
+            --surface: rgba(255, 255, 255, 0.7);
+            --panel: rgba(255, 255, 255, 0.8);
+            --border: rgba(0, 0, 0, 0.08);
+            --border-hover: rgba(0, 0, 0, 0.15);
+            --border2: rgba(0, 0, 0, 0.04);
             --text-main: #0f172a;
             --text: #0f172a;
             --text-dim: #64748b;
@@ -46,6 +49,7 @@
             --grid-line: rgba(37,99,235,.03);
             --hover-bg: rgba(0,0,0,0.03);
             --input-bg:  #f1f5f9;
+            --glass-blur: blur(12px);
         }
 
         /* ── TARIFF SELECTION STYLES ── */
@@ -150,11 +154,20 @@
         .section-header::after { content: ''; flex: 1; height: 1px; background: var(--border); }
 
         .week-container {
-            display: grid;
-            grid-template-columns: repeat(7, 1fr);
+            display: flex;
+            flex-wrap: nowrap;
+            overflow-x: auto;
             gap: 12px;
             margin-bottom: 20px;
+            padding-bottom: 12px;
+            /* Scrollbar styling */
+            scrollbar-width: thin;
+            scrollbar-color: var(--border) transparent;
         }
+        
+        .week-container::-webkit-scrollbar { height: 6px; }
+        .week-container::-webkit-scrollbar-track { background: transparent; }
+        .week-container::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
 
         .day-card {
             background: var(--surface);
@@ -163,9 +176,11 @@
             padding: 15px 10px;
             text-align: center;
             transition: transform 0.2s;
+            min-width: 130px;
+            flex: 0 0 auto; /* prevent shrink */
         }
         .day-card:hover { transform: translateY(-3px); border-color: var(--blue); }
-        .day-name { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+        .day-name { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-bottom: 8px; white-space: nowrap; }
         .day-val { font-family: var(--mono); font-size: 16px; font-weight: 600; color: var(--text); }
         .day-val span { font-size: 12px; color: var(--muted); }
 
@@ -202,7 +217,6 @@
         .cost-col { color: var(--amber); font-weight: 600; }
 
         @media (max-width: 900px) {
-            .week-container { grid-template-columns: repeat(4, 1fr); }
             .stats-summary { grid-template-columns: repeat(2, 1fr); }
         }
 
@@ -231,8 +245,8 @@
         <div class="topbar-right">
             <button onclick="toggleTheme()" id="theme-toggle" style="background:transparent; border:1px solid var(--border); border-radius:2px; color:var(--text); font-family:var(--mono); font-size:12px; font-weight:600; padding:4px 10px; cursor:pointer;">🌞 Mode Terang</button>
             <button class="btn-tab" onclick="window.location.href='relay-control-i40.html'" style="padding: 6px 12px;">← KEMBALI</button>
+            <button class="btn-tab" onclick="downloadExcel()" style="background:var(--amber); border-color:var(--amber); color:#000; padding: 6px 12px;">📥 EXCEL/CSV</button>
             <button class="btn-tab" onclick="printWeeklyReport()" style="background:var(--green); border-color:var(--green); color:#fff; padding: 6px 12px;">🖨️ CETAK PDF</button>
-        
         </div>
     </div>
 
@@ -266,26 +280,41 @@
                     <div class="control-label">Tarif Listrik PLN</div>
                     <div style="display: flex; flex-direction: column; gap: 6px;">
                         <select id="tariffSelect" onchange="onTariffChange()">
-                            <optgroup label="Rumah Tangga Non-Subsidi">
-                                <option value="1352">900 VA (R-1/TR RTM) - Rp1.352/kWh</option>
-                                <option value="1444.7">1.300 VA (R-1/TR) - Rp1.444,70/kWh</option>
-                                <option value="1444.7">2.200 VA (R-1/TR) - Rp1.444,70/kWh</option>
-                                <option value="1699.53">3.500 VA s.d. 5.500 VA (R-2/TR) - Rp1.699,53/kWh</option>
-                                <option value="1699.53">6.600 VA ke atas (R-3/TR) - Rp1.699,53/kWh</option>
-                            </optgroup>
-                            <optgroup label="Rumah Tangga Bersubsidi">
-                                <option value="415">450 VA (R-1/TR) - Rp415/kWh</option>
-                                <option value="605">900 VA (R-1/TR) - Rp605/kWh</option>
-                            </optgroup>
-                            <optgroup label="Bisnis & Fasilitas Publik">
-                                <option value="1444.7">Bisnis Kecil (B-2/TR 6.6kVA–200kVA) - Rp1.444,70/kWh</option>
-                                <option value="1699.53">Kantor Pemerintah (P-1/TR) - Rp1.699,53/kWh</option>
-                                <option value="1699.53">Penerangan Jalan Umum (P-3/TR) - Rp1.699,53/kWh</option>
-                            </optgroup>
-                            <optgroup label="Lainnya">
-                                <option value="custom">Kustom / Tarif Lain...</option>
-                            </optgroup>
-                        </select>
+                                <!-- ── RUMAH TANGGA BERSUBSIDI ── -->
+                                <optgroup label="🏠 Rumah Tangga Bersubsidi">
+                                    <option value="415">R-1/TR  450 VA  — Rp 415/kWh</option>
+                                    <option value="605">R-1/TR  900 VA  — Rp 605/kWh</option>
+                                </optgroup>
+                                <!-- ── RUMAH TANGGA NON-SUBSIDI ── -->
+                                <optgroup label="🏡 Rumah Tangga Non-Subsidi">
+                                    <option value="1352">R-1/TR  900 VA (RTM)          — Rp 1.352/kWh</option>
+                                    <option value="1444.7" selected>R-1/TR  1.300 VA              — Rp 1.444,70/kWh</option>
+                                    <option value="1444.7">R-1/TR  2.200 VA              — Rp 1.444,70/kWh</option>
+                                    <option value="1699.53">R-2/TR  3.500 – 5.500 VA     — Rp 1.699,53/kWh</option>
+                                    <option value="1699.53">R-3/TR  6.600 VA ke atas     — Rp 1.699,53/kWh</option>
+                                </optgroup>
+                                <!-- ── BISNIS ── -->
+                                <optgroup label="🏢 Bisnis">
+                                    <option value="1444.7">B-2/TR  6.600 VA – 200 kVA   — Rp 1.444,70/kWh</option>
+                                    <option value="1115">B-3/TM  200 kVA ke atas      — Rp 1.115/kWh</option>
+                                </optgroup>
+                                <!-- ── INDUSTRI ── -->
+                                <optgroup label="🏭 Industri">
+                                    <option value="996">I-3/TM  200 kVA ke atas      — Rp 996/kWh</option>
+                                    <option value="996">I-4/TT  30.000 kVA ke atas   — Rp 996/kWh</option>
+                                </optgroup>
+                                <!-- ── PEMERINTAH & PUBLIK ── -->
+                                <optgroup label="🏛️ Sosial, Pemerintah & Publik">
+                                    <option value="900">S-2/TR  Sosial 900 VA–200 kVA — Rp 900/kWh</option>
+                                    <option value="1699.53">P-1/TR  Pemerintah s.d. 200 kVA — Rp 1.699,53/kWh</option>
+                                    <option value="1699.53">P-2/TM  Pemerintah &gt; 200 kVA  — Rp 1.699,53/kWh</option>
+                                    <option value="1699.53">P-3/TR  Penerangan Jalan Umum — Rp 1.699,53/kWh</option>
+                                </optgroup>
+                                <!-- ── KUSTOM ── -->
+                                <optgroup label="⚙️ Lainnya">
+                                    <option value="custom">Kustom / Tarif Lain...</option>
+                                </optgroup>
+                            </select>
                         <div id="customTariffGroup" style="display: none; align-items: center; gap: 8px;">
                             <div style="position: relative; flex: 1; display: flex; align-items: center;">
                                 <span style="position: absolute; left: 10px; font-family: var(--mono); font-size: 11px; color: var(--muted);">Rp</span>
@@ -294,6 +323,17 @@
                             </div>
                             <button class="btn-tab" onclick="applyCustomTariff()" style="padding: 8px 12px; margin: 0; background: var(--blue); color: #fff; border-color: var(--blue); box-shadow: none;">Set</button>
                         </div>
+                    </div>
+                </div>
+
+                <!-- DATE FILTER -->
+                <div class="control-group">
+                    <div class="control-label">Filter Tanggal</div>
+                    <div class="btn-row" style="align-items: center; background: var(--input-bg); border: 1px solid var(--border); border-radius: 4px; padding: 4px 6px;">
+                        <input type="date" id="filterStart" style="background:transparent; border:none; color:var(--text); font-family:var(--mono); font-size:12px; outline:none; cursor:pointer;">
+                        <span style="color:var(--muted); font-size:12px;">-</span>
+                        <input type="date" id="filterEnd" style="background:transparent; border:none; color:var(--text); font-family:var(--mono); font-size:12px; outline:none; cursor:pointer;">
+                        <button class="btn-tab" onclick="applyDateFilter()" style="background:var(--blue); color:#fff; border-color:var(--blue); padding:6px 12px; margin-left:5px; box-shadow:none;">Terapkan</button>
                     </div>
                 </div>
 
@@ -357,7 +397,7 @@
     </div>
 
     <script>
-        const API_BASE = '/api';
+        const API_BASE = 'http://localhost:3005/api';
         let energySnapshot = [0,0,0,0,0,0,0], tariff = 1444.7, logsCount = 0;
         let currentSensor = 1;
         let weeklyChart;
@@ -380,6 +420,10 @@
             const title = sid === 'all' ? 'Gabungan Semua Sensor' : `Sensor 0${sid}`;
             document.getElementById('weekly-title').textContent = `Grafik Pemakaian: ${title}`;
             document.getElementById('daily-title').textContent = `Catatan Harian: ${title}`;
+            loadData();
+        }
+
+        function applyDateFilter() {
             loadData();
         }
 
@@ -478,59 +522,91 @@
                 if (tariffRes && tariffRes.value) tariff = parseFloat(tariffRes.value);
                 syncTariffUI(tariff);
 
+                let dateQuery = '';
+                const startVal = document.getElementById('filterStart').value;
+                const endVal = document.getElementById('filterEnd').value;
+                if (startVal && endVal) {
+                    dateQuery = `&start_date=${startVal}&end_date=${endVal}`;
+                }
+
                 let data = [];
                 if (currentSensor === 'all') {
                     // Fetch all sensors and combine
-                    const res = await apiRequest(`/sensors?limit=1500`);
+                    const res = await apiRequest(`/sensors?limit=1500${dateQuery}`);
                     data = res;
                 } else {
-                    data = await apiRequest(`/sensors/${currentSensor}?limit=1000`);
+                    data = await apiRequest(`/sensors/${currentSensor}?limit=1500${dateQuery}`);
                 }
 
                 if (!data || !Array.isArray(data)) return;
 
                 logsCount = data.length;
-                energySnapshot = [0,0,0,0,0,0,0];
                 
+                // Map to accumulate data based on YYYY-MM-DD
+                const dailyData = {};
+                
+                const getLocalYMD = (d) => {
+                    const y = d.getFullYear();
+                    const m = String(d.getMonth()+1).padStart(2,'0');
+                    const day = String(d.getDate()).padStart(2,'0');
+                    return `${y}-${m}-${day}`;
+                };
+
                 if (currentSensor === 'all') {
                     // Aggregate: Sum max energy per sensor per day
-                    const dailyMap = [{},{},{},{},{},{},{}]; // [ {s1:max, s2:max...}, ... ]
+                    const dailyMap = {};
                     data.forEach(r => {
                         const d = new Date(r.timestamp);
                         if (!isNaN(d.getTime())) {
-                            const day = d.getDay();
+                            const dateStr = getLocalYMD(d);
                             const sid = r.sensor_id;
                             const e = parseFloat(r.energy) || 0;
-                            if (!dailyMap[day][sid] || e > dailyMap[day][sid]) {
-                                dailyMap[day][sid] = e;
+                            if (!dailyMap[dateStr]) dailyMap[dateStr] = {};
+                            if (!dailyMap[dateStr][sid] || e > dailyMap[dateStr][sid]) {
+                                dailyMap[dateStr][sid] = e;
                             }
                         }
                     });
-                    // Sum those maxes
-                    for(let i=0; i<7; i++) {
-                        energySnapshot[i] = Object.values(dailyMap[i]).reduce((a,b)=>a+b, 0);
+                    for (const dateStr in dailyMap) {
+                        dailyData[dateStr] = Object.values(dailyMap[dateStr]).reduce((a,b)=>a+b, 0);
                     }
                 } else {
                     data.forEach(r => { 
                         const d = new Date(r.timestamp);
                         if (!isNaN(d.getTime())) {
-                            energySnapshot[d.getDay()] = Math.max(energySnapshot[d.getDay()], parseFloat(r.energy) || 0); 
+                            const dateStr = getLocalYMD(d);
+                            const e = parseFloat(r.energy) || 0;
+                            if (!dailyData[dateStr]) dailyData[dateStr] = 0;
+                            dailyData[dateStr] = Math.max(dailyData[dateStr], e); 
                         }
                     });
                 }
 
-                const days = ['MINGGU','SENIN','SELASA','RABU','KAMIS','JUMAT','SABTU'];
-                document.getElementById('weekGrid').innerHTML = energySnapshot.map((v, i) => `
+                let sortedDates = Object.keys(dailyData).sort();
+                const daysList = [];
+                energySnapshot = [];
+                const dayNames = ['MINGGU','SENIN','SELASA','RABU','KAMIS','JUMAT','SABTU'];
+
+                sortedDates.forEach(dateStr => {
+                    const d = new Date(dateStr);
+                    const dayName = dayNames[d.getDay()];
+                    const shortDate = `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}`;
+                    daysList.push(`${dayName} ${shortDate}`);
+                    energySnapshot.push(dailyData[dateStr]);
+                });
+
+                document.getElementById('weekGrid').innerHTML = sortedDates.map((dateStr, i) => `
                     <div class="day-card">
-                        <div class="day-name">${days[i]}</div>
-                        <div class="day-val">${v.toFixed(2)}<span>kWh</span></div>
+                        <div class="day-name">${daysList[i]}</div>
+                        <div class="day-val">${energySnapshot[i].toFixed(2)}<span>kWh</span></div>
                     </div>
                 `).join('');
 
                 const totalKwh = energySnapshot.reduce((a,b)=>a+b,0);
+                const avgDays = energySnapshot.length || 1;
                 document.getElementById('week-total').textContent = totalKwh.toFixed(2) + ' kWh';
                 document.getElementById('week-cost').textContent = 'Rp ' + (totalKwh * tariff).toLocaleString('id-ID');
-                document.getElementById('week-avg').textContent = (totalKwh/7).toFixed(2) + ' kWh';
+                document.getElementById('week-avg').textContent = (totalKwh/avgDays).toFixed(2) + ' kWh';
                 document.getElementById('week-logs').textContent = logsCount;
 
                 document.getElementById('dataTable').innerHTML = data.slice(0, 100).map(r => `
@@ -545,7 +621,7 @@
                     </tr>
                 `).join('');
 
-                renderWeeklyChart(energySnapshot);
+                renderWeeklyChart(daysList, energySnapshot);
             } catch(e) { console.error('Report failed:', e); }
         }
 
@@ -581,6 +657,28 @@
             window.print();
         }
 
+        function downloadExcel() {
+            const token = sessionStorage.getItem('auth_token');
+            let dateQuery = '';
+            const startVal = document.getElementById('filterStart').value;
+            const endVal = document.getElementById('filterEnd').value;
+            if (startVal && endVal) {
+                dateQuery = `?start_date=${startVal}&end_date=${endVal}&token=${token}`;
+            } else {
+                dateQuery = `?token=${token}`;
+            }
+            
+            let url = '';
+            if (currentSensor === 'all') {
+                url = `${API_BASE}/export/sensors${dateQuery}`;
+            } else {
+                url = `${API_BASE}/export/sensors/${currentSensor}${dateQuery}`;
+            }
+            
+            // Membuka tab baru untuk mendownload file CSV
+            window.open(url, '_blank');
+        }
+
         setInterval(() => { document.getElementById('clock').textContent = new Date().toLocaleTimeString('id-id'); }, 1000);
         
         // Init
@@ -588,15 +686,14 @@
         const sParam = parseInt(urlParams.get('s'));
         setSensor(sParam >= 1 && sParam <= 3 ? sParam : 1);
     
-    function renderWeeklyChart(dataArray) {
+    function renderWeeklyChart(labelsData, dataArray) {
         const ctx = document.getElementById('weeklyChart').getContext('2d');
         const isLight = document.documentElement.getAttribute('data-theme') === 'light';
         const gridColor = isLight ? '#e2e8f0' : '#222730';
         const tickColor = isLight ? '#64748b' : '#5a6476';
 
-        const days = ['MINGGU', 'SENIN', 'SELASA', 'RABU', 'KAMIS', 'JUMAT', 'SABTU'];
-
         if (weeklyChart) {
+            weeklyChart.data.labels = labelsData;
             weeklyChart.data.datasets[0].data = dataArray;
             weeklyChart.options.scales.y.grid.color = gridColor;
             weeklyChart.options.scales.y.ticks.color = tickColor;
@@ -606,7 +703,7 @@
             weeklyChart = new Chart(ctx, {
                 type: 'bar',
                 data: {
-                    labels: days,
+                    labels: labelsData,
                     datasets: [{
                         label: 'Pemakaian Listrik (kWh)',
                         data: dataArray,
@@ -669,6 +766,23 @@
             const tt = document.getElementById('theme-toggle');
             if(tt) tt.innerHTML = '🌙 Mode Gelap';
         }
+
+        // Set default filter to Last 7 Days
+        const today = new Date();
+        const start = new Date();
+        start.setDate(today.getDate() - 6);
+        
+        const getLocalYMD = (d) => {
+            const y = d.getFullYear();
+            const m = String(d.getMonth()+1).padStart(2,'0');
+            const day = String(d.getDate()).padStart(2,'0');
+            return `${y}-${m}-${day}`;
+        };
+        
+        const filterStart = document.getElementById('filterStart');
+        const filterEnd = document.getElementById('filterEnd');
+        if (filterStart) filterStart.value = getLocalYMD(start);
+        if (filterEnd) filterEnd.value = getLocalYMD(today);
     });
 </script>
 </body>
