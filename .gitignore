@@ -1,0 +1,39 @@
+# Dependency directories
+node_modules/
+**/node_modules/
+jspm_packages/
+
+# Debug log files
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment files
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+**/.env
+
+# IDEs and editors
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# PlatformIO (ESP32)
+.pio/
+**/platformio.ini.local
+
+# Database backups or SQLite DBs
+*.db
+*.sqlite
+
+# OS files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
