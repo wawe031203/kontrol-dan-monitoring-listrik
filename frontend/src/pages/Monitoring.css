@@ -1,0 +1,75 @@
+.mon-main {
+  padding: 25px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.mon-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+  margin-bottom: 30px;
+}
+
+.mon-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 24px;
+  border-radius: 12px;
+  text-align: left;
+  transition: transform 0.3s ease;
+}
+
+.mon-card:hover {
+  transform: translateY(-5px);
+  border-color: var(--blue);
+}
+
+.mon-lab {
+  font-family: var(--mono);
+  font-size: 14px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+
+.mon-val {
+  font-family: var(--mono);
+  font-size: 36px;
+  font-weight: 600;
+  color: var(--text);
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.mon-val span {
+  font-size: 16px;
+  color: var(--muted);
+}
+
+.mon-chart-box {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 24px;
+  border-radius: 12px;
+  height: 450px;
+}
+
+.mon-tabs {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 25px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid var(--border);
+}
+
+@media (max-width: 900px) {
+  .mon-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 600px) {
+  .mon-grid { grid-template-columns: 1fr; }
+}

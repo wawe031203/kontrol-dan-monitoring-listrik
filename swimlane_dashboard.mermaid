@@ -1,0 +1,99 @@
+graph TD
+    %% ==========================================
+    %% LAYOUT SWIMLANE KLASIK (BAHASA INDONESIA)
+    %% ==========================================
+
+    %% BARIS 1: PENGGUNA / OPERATOR (Paling Atas)
+    subgraph Swim_Operator ["Pengguna / Operator"]
+        O_Start([Mulai: Buka Dashboard])
+        O_Realtime[Lihat Pemakaian Listrik]
+        O_Relay[Klik Saklar ON / OFF]
+        O_Schedule[Set Timer Saklar]
+        O_AI[Ketik Obrolan AI]
+        O_ViewAI[Baca Jawaban AI]
+        O_End([Selesai])
+    end
+
+    %% BARIS 2: TAMPILAN DASHBOARD (FRONTEND)
+    subgraph Swim_Frontend ["Antarmuka Web (Frontend)"]
+        F_ReqData[Minta Data Listrik]
+        F_ShowData[Tampilkan Data Realtime]
+        F_ReqRelay[Kirim Perintah Saklar]
+        F_UI_Relay[Ubah Status Tombol]
+        F_ReqSched[Kirim Data Jadwal]
+        F_UI_Sched[Perbarui Daftar Jadwal]
+        F_ReqAI[Kirim Pesan Obrolan]
+        F_ShowAI[Tampilkan Bubble Chat]
+    end
+
+    %% BARIS 3: SERVER PUSAT (BACKEND)
+    subgraph Swim_Backend ["Server Pusat (Backend API)"]
+        B_FetchSensor[Ambil Data Sensor]
+        B_ProcRelay[Proses Perintah Saklar]
+        B_ProcSched[Simpan Data Jadwal]
+        B_PrepAI[Susun Pertanyaan & Data Listrik]
+        B_RecvAI[Terima Jawaban AI]
+    end
+
+    %% BARIS 4: DATABASE SISTEM
+    subgraph Swim_Database ["Database Sistem"]
+        D_Sensor[(Kueri Data Sensor Log)]
+        D_Relay[(Perbarui Status Saklar)]
+        D_Sched[(Tambah Jadwal Baru)]
+        D_History[(Kueri Riwayat Listrik)]
+    end
+
+    %% BARIS 5: LAYANAN AI GEMINI (Paling Bawah)
+    subgraph Swim_AI ["Layanan AI Gemini (Eksternal)"]
+        AI_Process[Analisa & Buat Jawaban]
+    end
+
+    %% ==========================================
+    %% ALUR PROSES
+    %% ==========================================
+
+    %% 1. ALUR PEMANTAUAN REALTIME
+    O_Start --> F_ReqData
+    F_ReqData --> B_FetchSensor
+    B_FetchSensor --> D_Sensor
+    D_Sensor --> F_ShowData
+    F_ShowData --> O_Realtime
+
+    %% 2. ALUR KONTROL SAKLAR (RELAY)
+    O_Relay --> F_ReqRelay
+    F_ReqRelay --> B_ProcRelay
+    B_ProcRelay --> D_Relay
+    D_Relay --> F_UI_Relay
+    F_UI_Relay --> O_End
+
+    %% 3. ALUR PENJADWALAN TIMER
+    O_Schedule --> F_ReqSched
+    F_ReqSched --> B_ProcSched
+    B_ProcSched --> D_Sched
+    D_Sched --> F_UI_Sched
+    F_UI_Sched --> O_End
+
+    %% 4. ALUR TANYA JAWAB AI GEMINI
+    O_AI --> F_ReqAI
+    F_ReqAI --> B_PrepAI
+    B_PrepAI --> D_History
+    D_History --> B_PrepAI
+    B_PrepAI --> AI_Process
+    AI_Process --> B_RecvAI
+    B_RecvAI --> F_ShowAI
+    F_ShowAI --> O_ViewAI
+    O_ViewAI --> O_End
+
+    %% STYLING GRAPH (MERMAID)
+    style O_Start fill:#f5f5f5,stroke:#333,stroke-width:2px
+    style O_End fill:#f5f5f5,stroke:#333,stroke-width:2px
+    style D_Sensor fill:#ffffff,stroke:#333,stroke-width:1.5px
+    style D_Relay fill:#ffffff,stroke:#333,stroke-width:1.5px
+    style D_Sched fill:#ffffff,stroke:#333,stroke-width:1.5px
+    style D_History fill:#ffffff,stroke:#333,stroke-width:1.5px
+
+
+
+
+
+

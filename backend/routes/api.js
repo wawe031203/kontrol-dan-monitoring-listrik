@@ -5,6 +5,7 @@ const jwt = require('jsonwebtoken');
 // Controllers
 const relayController = require('../controllers/relayController');
 const sensorController = require('../controllers/sensorController');
+const chatController = require('../controllers/chatController');
 
 // Middleware Auth
 const authenticate = require('../middlewares/auth');
@@ -24,6 +25,9 @@ router.post('/auth/login', (req, res) => {
 // --- ENDPOINT RELAY ---
 router.get('/relays', relayController.getAllRelays);
 router.put('/relays/:id', authenticate, relayController.updateRelay);
+
+// --- ENDPOINT AI CHAT ---
+router.post('/chat', authenticate, chatController.handleChat);
 
 // --- ENDPOINT SENSORS ---
 router.post('/sensors', sensorController.saveSensorData);
@@ -88,6 +92,58 @@ router.put('/settings/:key', authenticate, async (req, res) => {
         res.json({ success: true, message: "Setting diperbarui" });
     } catch (err) {
         res.status(500).json({ error: err.message });
+    }
+});
+
+// --- ENDPOINT EXPORT DATA SENSOR (CSV/EXCEL) ---
+router.get('/export/sensors', authenticate, async (req, res) => {
+    try {
+        const { start_date, end_date } = req.query;
+        let query = `SELECT * FROM sensors`;
+        let params = [];
+        
+        if (start_date && end_date) {
+            query += ` WHERE DATE(timestamp) BETWEEN ? AND ?`;
+            params.push(start_date, end_date);
+        }
+        query += ` ORDER BY timestamp DESC`;
+
+        const [rows] = await db.query(query, params);
+        let csv = 'ID,Sensor,Voltage(V),Current(A),Power(W),Energy(kWh),Timestamp\n';
+        rows.forEach(r => {
+            csv += `${r.id},${r.sensor_id},${r.voltage},${r.current},${r.power},${r.energy},${r.timestamp}\n`;
+        });
+        res.header('Content-Type', 'text/csv');
+        res.attachment('Laporan_Listrik_Semua_Sensor.csv');
+        res.send(csv);
+    } catch (err) {
+        res.status(500).send(err.message);
+    }
+});
+
+router.get('/export/sensors/:id', authenticate, async (req, res) => {
+    const { id } = req.params;
+    try {
+        const { start_date, end_date } = req.query;
+        let query = `SELECT * FROM sensors WHERE sensor_id = ?`;
+        let params = [id];
+        
+        if (start_date && end_date) {
+            query += ` AND DATE(timestamp) BETWEEN ? AND ?`;
+            params.push(start_date, end_date);
+        }
+        query += ` ORDER BY timestamp DESC`;
+
+        const [rows] = await db.query(query, params);
+        let csv = 'ID,Sensor,Voltage(V),Current(A),Power(W),Energy(kWh),Timestamp\n';
+        rows.forEach(r => {
+            csv += `${r.id},${r.sensor_id},${r.voltage},${r.current},${r.power},${r.energy},${r.timestamp}\n`;
+        });
+        res.header('Content-Type', 'text/csv');
+        res.attachment(`Laporan_Listrik_Sensor_${id}.csv`);
+        res.send(csv);
+    } catch (err) {
+        res.status(500).send(err.message);
     }
 });
 

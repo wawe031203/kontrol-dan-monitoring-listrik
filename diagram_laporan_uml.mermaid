@@ -1,0 +1,37 @@
+%%{init: {
+  "theme": "neutral",
+  "themeVariables": {
+    "fontFamily": "Times New Roman",
+    "fontSize": "12px"
+  }
+}}%%
+sequenceDiagram
+    autonumber
+    actor Operator as Operator
+    participant FE as Tampilan Laporan
+    participant BE as Server Pusat
+    participant DB as Database Sistem
+    
+    %% ALUR 1: MEMUAT LAPORAN DAN ESTIMASI BIAYA LISTRIK
+    Note over FE,DB: Alur 1: Memuat Laporan dan Estimasi Biaya Listrik
+    FE->>BE: Minta tarif listrik PLN terbaru (membawa Kunci Akses)
+    BE->>DB: Query tarif dari tabel settings
+    DB-->>BE: Kirim nilai tarif listrik
+    
+    FE->>BE: Minta riwayat data pemakaian kWh (membawa Kunci Akses)
+    BE->>DB: Query data pemakaian kWh dari tabel sensor
+    DB-->>BE: Kirim data pemakaian kWh
+    
+    BE-->>FE: Kirim data tarif dan pemakaian kWh
+    FE->>FE: Hitung estimasi biaya listrik (kWh dikali Tarif)
+    FE-->>Operator: Tampilkan tabel laporan dan grafik estimasi biaya di layar
+    
+    %% ALUR 2: MENGEKSPOR LAPORAN KE FILE CSV
+    Note over Operator,DB: Alur 2: Mengekspor Laporan ke File CSV
+    Operator->>FE: Klik tombol Ekspor CSV
+    FE->>BE: Minta berkas ekspor data (membawa Kunci Akses)
+    BE->>DB: Query seluruh data pemakaian sesuai tanggal pilihan
+    DB-->>BE: Kirim baris data pemakaian lengkap
+    BE->>BE: Format data menjadi berkas dokumen CSV
+    BE-->>FE: Kirim berkas unduhan CSV (dokumen excel)
+    FE-->>Operator: Unduh otomatis berkas Laporan_Listrik.csv ke komputer

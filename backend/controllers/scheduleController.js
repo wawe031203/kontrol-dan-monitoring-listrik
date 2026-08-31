@@ -2,7 +2,7 @@ const db = require('../config/database');
 
 exports.getSchedules = async (req, res) => {
     try {
-        const [rows] = await db.query(`SELECT * FROM schedules ORDER BY created_at ASC`);
+        const [rows] = await db.query(`SELECT * FROM schedules ORDER BY id ASC`);
         res.json(rows);
     } catch (err) {
         res.status(500).json({ error: err.message });

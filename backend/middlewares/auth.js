@@ -4,10 +4,15 @@ require('dotenv').config();
 const authenticate = (req, res, next) => {
     // Karena ini adalah mode simulasi/pengembangan yang disederhanakan, kita bypass jika token='dummy_token' atau 'dummy'
     // yang baru saja kita set di frontend agar tidak terkunci keluar (lockout)
+    // Ambil token dari header Authorization ATAU dari URL (req.query.token) untuk keperluan download CSV
+    let token = req.query.token;
     const authHeader = req.headers.authorization;
     
-    if (authHeader) {
-        const token = authHeader.split(' ')[1];
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+        token = authHeader.split(' ')[1];
+    }
+    
+    if (token) {
         if (token === 'dummy' || token === 'dummy_token') {
             req.user = { username: 'admin', level: 'admin' };
             return next();

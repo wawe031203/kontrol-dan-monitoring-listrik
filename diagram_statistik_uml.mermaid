@@ -1,0 +1,38 @@
+%%{init: {
+  "theme": "neutral",
+  "themeVariables": {
+    "fontFamily": "Times New Roman",
+    "fontSize": "12px"
+  }
+}}%%
+sequenceDiagram
+    autonumber
+    actor Operator as Operator
+    participant FE as Tampilan Statistik
+    participant BE as Server Pusat
+    participant MEM as Penyimpanan Sementara
+    participant DB as Database Sistem
+    
+    %% ALUR 1: MELIHAT GRAFIK RIWAYAT PEMAKAIAN
+    Note over FE,DB: Alur 1: Melihat Grafik Riwayat Pemakaian
+    FE->>BE: Minta riwayat data sensor (membawa Kunci Akses)
+    BE->>DB: Query seluruh data pemakaian dari tabel sensor
+    DB-->>BE: Kirim data riwayat pemakaian
+    BE-->>FE: Kirim data riwayat dalam format JSON
+    FE-->>Operator: Tampilkan grafik dan tabel riwayat di layar
+    
+    %% ALUR 2: MELIHAT DATA LANGSUNG (LIVE DATA)
+    Note over FE,MEM: Alur 2: Melihat Data Langsung dari Penyimpanan Sementara
+    FE->>BE: Minta data sensor realtime terbaru (membawa Kunci Akses)
+    BE->>BE: Ambil data dari penyimpanan sementara
+    BE-->>FE: Kirim data sensor terbaru
+    FE-->>Operator: Tampilkan angka sensor secara langsung (live) di layar
+    
+    %% ALUR 3: MENGUBAH PENGATURAN INTERVAL PENYIMPANAN
+    Note over Operator,DB: Alur 3: Mengatur Interval Penyimpanan Data
+    Operator->>FE: Ubah nilai interval penyimpanan dan klik Simpan
+    FE->>BE: Kirim pengaturan interval baru (membawa Kunci Akses)
+    BE->>DB: UPDATE nilai interval penyimpanan di tabel settings
+    DB-->>BE: Konfirmasi pengaturan berhasil disimpan
+    BE-->>FE: Kirim status sukses
+    FE-->>Operator: Tampilkan pesan pengaturan berhasil diperbarui
