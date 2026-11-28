@@ -28,6 +28,7 @@ yarn-error.log*
 # PlatformIO (ESP32)
 .pio/
 **/platformio.ini.local
+esp32_firmware/src/private_config.h
 
 # Database backups or SQLite DBs
 *.db
